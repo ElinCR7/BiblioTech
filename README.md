@@ -34,7 +34,8 @@ Open `index.html` in a browser. No build step, no server.
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 
 
@@ -210,3 +211,25 @@ curl -s -w ' -> %{http_code}\n' -X DELETE http://localhost:3001/carti/74
 | S9-R5 | no CORS errors in the browser console | [app.js#L1-L26](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/app.js#L1-L26) | open console |
 | S9-R6 | README Stage 9 section + AI log | [README.md](https://github.com/ElinCR7/BiblioTech/blob/main/README.md), [ai-log/etapa-09.md](https://github.com/ElinCR7/BiblioTech/blob/main/ai-log/etapa-09.md) | read |
 | S9-R7 | commit "Stage 9" pushed | [Commit GitHub](https://github.com/ElinCR7/BiblioTech/commit/f57db3b71a75f824670a7257c76090b861d7fcb2)| commit history |
+
+## Stage 10: MariaDB and full CRUD
+
+MariaDB runs in Docker. Data lives in three tables (`users`, `genuri`, `carti`), with foreign keys, parameterized queries and a `LEFT JOIN` that brings the genre name with every book. Editing and deleting are available on the detail page.
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+### Tabelul de verificare al Etapei 10
+
+| ID | Requirement | Where (permalink) | How to check |
+|---|---|---|---|
+| S10-R1 | three tables with primary and foreign keys | [database/schema.sql#L1-L40](https://github.com/ElinCR7/BiblioTech/blob/main/database/schema.sql#L1-L40) | read |
+| S10-R2 | data survives server and container restart | [docker-compose.yml#L1-L25](https://github.com/ElinCR7/BiblioTech/blob/main/docker-compose.yml#L1-L25) | restart, refresh |
+| S10-R3 | list shows the category name via JOIN | [carti.js#L8-L13](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/carti.js#L8-L13) | open the list |
+| S10-R4 | add, edit, toggle, delete from the UI | [CarteDetaliuPage.jsx#L1-L140](https://github.com/ElinCR7/BiblioTech/blob/main/frontend/src/pages/CarteDetaliuPage.jsx#L1-L140) | try each |
+| S10-R5 | no SQL built from client values | [carti.js#L1-L105](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/carti.js#L1-L105) | search for `${` in queries |
+| S10-R6 | `.env` not on GitHub, app user is not root | [.gitignore](https://github.com/ElinCR7/BiblioTech/blob/main/.gitignore), [backend/.env.example](https://github.com/ElinCR7/BiblioTech/blob/main/backend/.env.example) | repo file list |
+| S10-R7 | `compose up` starts the DB, `down -v` resets it | [docker-compose.yml](https://github.com/ElinCR7/BiblioTech/blob/main/docker-compose.yml) | run both |
+| S10-R8 | README Stage 10 section + AI log | [README.md](https://github.com/ElinCR7/BiblioTech/blob/main/README.md), [ai-log/etapa-10.md](https://github.com/ElinCR7/BiblioTech/blob/main/ai-log/etapa-10.md) | read |
+| S10-R9 | commit "Stage 10" pushed | [Commit GitHub](https://github.com/ElinCR7/BiblioTech/commit/75a37ffca2bc259319cc8d8b61fc4658657eb0c9) | commit history |
