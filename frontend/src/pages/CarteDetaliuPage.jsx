@@ -1,84 +1,152 @@
 import { useEffect, useState } from "react"; // Importă hook-urile React pentru state și efecte
-import { Link, useParams } from "react-router-dom"; // Importă Link și useParams pentru citirea :id
-import { fetchCarte } from "../api.js"; // Importă funcția care cere o singură carte de la server
-import styles from "./CarteDetaliuPage.module.css"; // Importă stilurile locale ale paginii de detaliu
+import { Link, useNavigate, useParams } from "react-router-dom"; // Importă Link, useNavigate și useParams
+import CarteForm from "../components/CarteForm.jsx"; // Refolosește formularul pentru modul de editare
+import { deleteCarte, fetchCarte, fetchGenuri, updateCarte } from "../api.js"; // Funcțiile API
+import styles from "./CarteDetaliuPage.module.css"; // Stilurile locale ale paginii de detaliu
 
 export default function CarteDetaliuPage() { // Componenta paginii de detaliu (/carti/:id)
-  const { id } = useParams(); // Extrage id-ul din adresă (întotdeauna ca text)
-  const [carte, setCarte] = useState(null); // State pentru datele cărții primite de la server
-  const [loading, setLoading] = useState(true); // State care indică încărcarea datelor
-  const [error, setError] = useState(null); // State pentru eventuale erori (ex: 404)
+  const { id } = useParams(); // Extrage id-ul din adresă
+  const navigate = useNavigate(); // Permite redirecționarea către "/" după ștergere
+  const [carte, setCarte] = useState(null); // State pentru datele cărții
+  const [genuri, setGenuri] = useState([]); // State pentru lista de genuri (folosită la editare)
+  const [loading, setLoading] = useState(true); // Indicator de încărcare
+  const [error, setError] = useState(null); // Mesaj de eroare (ex: 404)
+  const [editare, setEditare] = useState(false); // Comută între vizualizare și formularul de editare
 
-  useEffect(() => { // Efect care rulează ori de câte ori se schimbă id-ul din URL
-    let ignore = false; // Flag pentru a evita actualizarea state-ului după demontare
-    fetchCarte(id) // Trimite cererea GET /carti/:id către server
-      .then((data) => { // Se execută dacă serverul răspunde cu succes
-        if (!ignore) { // Verifică dacă pagina este încă montată
-          setCarte(data); // Salvează datele cărții în state
-          setError(null); // Șterge eventuala eroare rămasă de la un id anterior
-        } // Închide verificarea ignore
-      }) // Încheie blocul then
-      .catch((err) => { // Se execută dacă serverul răspunde cu eroare (ex: 404)
-        if (!ignore) setError(err.message); // Salvează mesajul de eroare în state
-      }) // Încheie blocul catch
-      .finally(() => { // Se execută indiferent dacă a fost succes sau eroare
+  useEffect(() => { // Încarcă cartea și lista de genuri în paralel când se schimbă id-ul
+    let ignore = false; // Previne actualizarea state-ului după demontare
+    Promise.all([fetchCarte(id), fetchGenuri()]) // Trimite ambele cereri simultan
+      .then(([dateCarte, dateGenuri]) => { // Dacă ambele reușesc
+        if (!ignore) { // Verifică dacă pagina e încă montată
+          setCarte(dateCarte); // Salvează cartea
+          setGenuri(dateGenuri); // Salvează genurile
+          setError(null); // Curăță eventualele erori anterioare
+        } // Închide if
+      }) // Închide then
+      .catch((err) => { // Dacă serverul returnează eroare (ex: 404)
+        if (!ignore) setError(err.message); // Salvează mesajul de eroare
+      }) // Închide catch
+      .finally(() => { // Indiferent de rezultat
         if (!ignore) setLoading(false); // Oprește indicatorul de încărcare
-      }); // Încheie blocul finally
-    return () => { // Funcția de curățare apelată la demontare sau schimbare de id
+      }); // Închide finally
+    return () => { // Curățare la demontare
       ignore = true; // Marchează efectul ca expirat
-    }; // Încheie funcția de curățare
-  }, [id]); // Lista de dependențe: reîncarcă datele când se schimbă id-ul
+    }; // Închide return
+  }, [id]); // Rerulează când se schimbă id-ul din URL
 
-  if (loading) { // Dacă datele încă se încarcă
-    return ( // Returnează mesajul de încărcare
-      <p className="info" data-testid="loading"> {/* Reper test automat pentru loading */}
-        Se încarcă... {/* Text afișat în timpul încărcării */}
-      </p> // Închide paragraful
-    ); // Încheie return
-  } // Încheie verificarea loading
+  async function handleSave(modificari) { // Salvează modificările din formular (PATCH /carti/:id)
+    const actualizat = await updateCarte(carte.id, modificari); // Trimite PATCH la server
+    setCarte(actualizat); // Actualizează state-ul cu obiectul complet primit de la server
+    setEditare(false); // Revine la modul de vizualizare
+  } // Închide handleSave
 
-  if (error) { // Dacă a apărut o eroare (ex: /carti/999)
-    return ( // Returnează panoul de eroare cu link înapoi
-      <section className="panel"> {/* Panou global stilizat din index.css */}
-        <p className="error" data-testid="error"> {/* Reper test automat pentru eroare */}
-          Cartea nu a putut fi încărcată: {error} {/* Afișează mesajul de eroare */}
-        </p> {/* Închide mesajul de eroare */}
-        <Link to="/">Înapoi la bibliotecă</Link> {/* Link fără reîncărcare către lista principală */}
-      </section> // Închide secțiunea
-    ); // Încheie return
-  } // Încheie verificarea error
+  async function handleDelete() { // Șterge cartea (DELETE /carti/:id) cu confirmare
+    if (!window.confirm(`Ștergi "${carte.titluAutor}"?`)) return; // Cere confirmarea utilizatorului
+    try { // Încearcă ștergerea pe server
+      await deleteCarte(carte.id); // Trimite DELETE
+      navigate("/"); // Revine la lista principală fără reîncărcare
+    } catch (err) { // Dacă serverul dă eroare
+      setError(err.message); // Afișează eroarea pe pagină
+    } // Închide try-catch
+  } // Închide handleDelete
 
-  return ( // Returnează pagina completă cu detaliile cărții
-    <section className={`panel ${styles.detail}`} data-testid="detail"> {/* Reper test automat pentru detaliu */}
-      <Link to="/" className={styles.back}> {/* Link de întoarcere la lista principală */}
-        ← Înapoi la bibliotecă {/* Textul linkului */}
-      </Link> {/* Închide Link */}
+  if (loading) { // Stare de încărcare
+    return (
+      <p className="info" data-testid="loading">
+        Se încarcă...
+      </p>
+    );
+  } // Închide if loading
 
-      <h2 className={carte.citita ? styles.done : undefined} data-testid="detail-title"> {/* Titlul marcat pentru teste */}
-        {carte.titluAutor} {/* Afișează titlul și autorul cărții */}
-      </h2> {/* Închide titlul */}
+  if (error && !carte) { // Eroare la încărcarea inițială (ex: 404)
+    return (
+      <section className="panel">
+        <p className="error" data-testid="error">
+          Cartea nu a putut fi încărcată: {error}
+        </p>
+        <Link to="/">Înapoi la bibliotecă</Link>
+      </section>
+    );
+  } // Închide if error
 
-      <dl className={styles.fields}> {/* Listă de definiții pentru câmpurile cărții */}
-        <dt>Gen</dt> {/* Etichetă gen */}
-        <dd> {/* Valoare gen */}
-          <span className="badge">{carte.gen || "Literatură"}</span> {/* Etichetă globală badge */}
-        </dd> {/* Închide dd */}
+  return ( // Randează pagina de detaliu sau formularul de editare
+    <section className={`panel ${styles.detail}`} data-testid="detail">
+      <Link to="/" className={styles.back}>
+        ← Înapoi la bibliotecă
+      </Link>
 
-        <dt>Format</dt> {/* Etichetă format */}
-        <dd>{carte.format || "Broșată"}</dd> {/* Valoare format */}
+      {editare ? ( // Dacă utilizatorul a apăsat "Editează"
+        <>
+          <h2>Editează cartea</h2>
+          <CarteForm
+            genuri={genuri}
+            initial={carte}
+            onSubmit={handleSave}
+            submitLabel="Salvează"
+            resetDupaSalvare={false}
+            arataStatus
+          />
+          <button
+            type="button"
+            className={styles.cancel}
+            onClick={() => setEditare(false)}
+          >
+            Renunță
+          </button>
+        </>
+      ) : ( // Altfel afișează detaliile cărții
+        <>
+          <h2 className={carte.citita ? styles.done : undefined} data-testid="detail-title">
+            {carte.titluAutor}
+          </h2>
 
-        <dt>Evaluare</dt> {/* Etichetă evaluare */}
-        <dd>{"★".repeat(Number(carte.rating) || 5)} ({carte.rating || 5}/5)</dd> {/* Stele și notă */}
+          <dl className={styles.fields}>
+            <dt>Gen</dt>
+            <dd>
+              <span className="badge">{carte.gen_nume ?? "Fără gen"}</span>
+            </dd>
 
-        <dt>Total pagini</dt> {/* Etichetă număr pagini */}
-        <dd>{carte.totalPagini || 300}</dd> {/* Valoare număr pagini */}
+            <dt>Format</dt>
+            <dd>{carte.format || "Broșată"}</dd>
 
-        <dt>Status</dt> {/* Etichetă status */}
-        <dd>{carte.citita ? "Împrumutată / Citită" : "Disponibilă"}</dd> {/* Statusul curent */}
+            <dt>Evaluare</dt>
+            <dd>
+              {"★".repeat(Number(carte.rating) || 5)} ({carte.rating || 5}/5)
+            </dd>
 
-        <dt>ID</dt> {/* Etichetă ID */}
-        <dd>{carte.id}</dd> {/* ID-ul elementului din baza de date */}
-      </dl> {/* Închide lista de definiții */}
-    </section> // Închide secțiunea de detaliu
-  ); // Încheie return
-} // Încheie componenta CarteDetaliuPage
+            <dt>Status</dt>
+            <dd>{carte.citita ? "Împrumutată / Citită" : "Disponibilă"}</dd>
+
+            <dt>Creat la</dt>
+            <dd>{new Date(carte.created_at).toLocaleString("ro-RO")}</dd>
+          </dl>
+
+          {error && (
+            <p className="error" data-testid="error">
+              {error}
+            </p>
+          )}
+
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => setEditare(true)}
+              data-testid="detail-edit"
+            >
+              Editează
+            </button>
+            <button
+              type="button"
+              className="btn-danger"
+              onClick={handleDelete}
+              data-testid="detail-delete"
+            >
+              Șterge
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  ); // Închide return
+} // Închide CarteDetaliuPage

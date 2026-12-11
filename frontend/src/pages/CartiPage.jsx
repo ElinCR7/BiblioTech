@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"; // Importă hook-urile React pentru efecte, referințe și state
 import CarteList from "../components/CarteList.jsx"; // Importă componenta raftului 3D de cărți
 import CarteForm from "../components/CarteForm.jsx"; // Importă formularul de adăugare a unei cărți
-import { fetchCarti, createCarte, deleteCarte, updateCarte } from "../api.js"; // Importă funcțiile care comunică cu API-ul
+import { fetchCarti, fetchGenuri, createCarte, deleteCarte, updateCarte } from "../api.js"; // Importă funcțiile care comunică cu API-ul (inclusiv GET /genuri)
 import "./CartiPage.module.css"; // Încarcă stilurile dedicate paginii CartiPage
 
 function numarAleator() { // Generează un număr aleator în [0, 1) (evită avertismentul react-hooks/purity pentru Math.random)
@@ -159,6 +159,7 @@ const PAGINI_REZUMAT_CR7 = [ // Cele 3 deschideri (6 pagini) pentru ediția spec
 
 export default function CartiPage() { // Componenta paginii principale afișată pe ruta "/"
   const [carti, setCarti] = useState([]); // Lista cărților încărcate de la server
+  const [genuri, setGenuri] = useState([]); // Lista genurilor încărcată din MariaDB (Etapa 10)
   const [loading, setLoading] = useState(true); // Indică dacă cererea inițială GET este în curs
   const [error, setError] = useState(null); // Reține mesajul de eroare dacă API-ul eșuează
 
@@ -216,15 +217,19 @@ export default function CartiPage() { // Componenta paginii principale afișată
   const [spreadIndex, setSpreadIndex] = useState(0); // Indexul deschiderii curente (0, 1 sau 2)
   const [sweepDir, setSweepDir] = useState(""); // Direcția animației de răsfoire (sweep-next / sweep-prev)
 
-  useEffect(() => { // Efect de montare: încarcă lista de cărți de la serverul API
+  useEffect(() => { // Efect de montare: încarcă lista de cărți și lista de genuri în paralel
     let ignore = false; // Previne actualizarea state-ului dacă utilizatorul pleacă de pe pagină
     async function load() { // Funcție asincronă de încărcare
-      try { // Încearcă cererea GET /carti
-        const data = await fetchCarti(); // Primește tabloul de cărți
+      try { // Încearcă cererile GET /carti și GET /genuri simultan
+        const [data, dateGenuri] = await Promise.all([ // Pornesc ambele cereri în paralel
+          fetchCarti(), // Primește tabloul de cărți din MariaDB (cu gen_nume)
+          fetchGenuri(), // Primește lista de genuri din MariaDB pentru formular
+        ]); // Așteaptă ambele răspunsuri
         if (!ignore) { // Verifică dacă pagina e încă montată
           const jurnaleSalvate = JSON.parse(localStorage.getItem("bibliotech_jurnale") || "{}"); // Citește jurnalele locale
           const cartiCuJurnal = data.map((c) => (jurnaleSalvate[c.id] ? { ...c, ...jurnaleSalvate[c.id] } : c)); // Îmbină datele
           setCarti(cartiCuJurnal); // Salvează cărțile în state
+          setGenuri(dateGenuri); // Salvează genurile în state
         } // Închide if
       } catch (err) { // Dacă serverul nu răspunde
         if (!ignore) setError(err.message); // Salvează mesajul de eroare
@@ -588,9 +593,9 @@ export default function CartiPage() { // Componenta paginii principale afișată
     }, 360); // Durata ieșirii
   } // Închide schimbaGrupareCuTranzitie
 
-  async function handleAdd(carteNoua) { // Trimite POST /carti și adaugă cartea returnată în state
-    const creat = await createCarte(carteNoua); // Cerere POST către json-server
-    setCarti((prev) => [...prev, creat]); // Adaugă imutabil cartea creată
+  async function handleAdd(carteNoua) { // Trimite POST /carti și pune cartea nouă prima în listă
+    const creat = await createCarte(carteNoua); // Cerere POST către Express/MariaDB
+    setCarti((prev) => [creat, ...prev]); // Adaugă imutabil cartea creată la început (ca ordonarea din MariaDB)
     redaSunetMagie(); // Redă sunet de confirmare
   } // Închide handleAdd
 
@@ -681,7 +686,7 @@ export default function CartiPage() { // Componenta paginii principale afișată
     const paginiGenerice = [ // Generează 3 deschideri din datele cărții
       { // Deschiderea 1
         stangaTitlu: `Fila I • ${titluCurat}`,
-        stangaSubtitlu: `Autor: ${autorCurat} • Colecția ${carte?.gen || "Literatură"}`,
+        stangaSubtitlu: `Autor: ${autorCurat} • Colecția ${carte?.gen_nume || "Fără gen"}`, // Folosește gen_nume din JOIN
         stangaText: "Acest volum face parte din arhiva Sanctuarului BiblioTech. Paginile sale păstrează parfumul cernelii vechi, însă rezumatul detaliat nu a fost încă transcris de cronicari.",
         stangaCitat: carte?.citat || "„Doar ediția specială CR7 are în prezent cronica integrală transcrisă în sanctuar.”",
         dreaptaTitlu: "Fila II • Fișa Tehnică a Ediției",
@@ -734,7 +739,7 @@ export default function CartiPage() { // Componenta paginii principale afișată
   const cartiAfisate = carti.filter((carte) => { // Filtrează cărțile după tab-ul activ și căutarea text
     const potrivireFiltru = filtru === "toate" ? true : filtru === "disponibile" ? !carte.citita : carte.citita; // Verifică tab-ul
     const termen = cautare.trim().toLowerCase(); // Normalizează termenul de căutare
-    const potrivireCautare = !termen || (carte.titluAutor && carte.titluAutor.toLowerCase().includes(termen)) || (carte.gen && carte.gen.toLowerCase().includes(termen)); // Caută în titlu și gen
+    const potrivireCautare = !termen || (carte.titluAutor && carte.titluAutor.toLowerCase().includes(termen)) || (carte.gen_nume && carte.gen_nume.toLowerCase().includes(termen)); // Caută în titlu și gen_nume
     return potrivireFiltru && potrivireCautare; // Păstrează doar potrivirile complete
   }); // Închide filter
 
@@ -749,10 +754,10 @@ export default function CartiPage() { // Componenta paginii principale afișată
   const pieseRelaxFiltrate = pieseFiltrate.filter((p) => p.categorie === "relax"); // Doar piesele interne
   const pieseYoutubeFiltrate = pieseFiltrate.filter((p) => p.categorie === "youtube"); // Doar piesele YouTube
 
-  const categoriiUnice = // Calculează lista rafturilor unice (după gen alfabetic sau stele descrescător)
+  const categoriiUnice = // Calculează lista rafturilor unice (după gen_nume alfabetic sau stele descrescător)
     grupare === "gen"
-      ? [...new Set(cartiAfisate.map((c) => c.gen))].sort()
-      : [...new Set(cartiAfisate.map((c) => c.rating))].sort((a, b) => b - a);
+      ? [...new Set(cartiAfisate.map((c) => c.gen_nume || "Fără gen"))].sort() // Grupează după gen_nume din MariaDB
+      : [...new Set(cartiAfisate.map((c) => c.rating))].sort((a, b) => b - a); // Sau după stele
 
   const imprumutateCount = carti.filter((c) => c.citita).length; // Total cărți citite/împrumutate
   const disponibileCount = carti.length - imprumutateCount; // Total cărți disponibile
@@ -983,9 +988,9 @@ export default function CartiPage() { // Componenta paginii principale afișată
             </div>
           </header>
 
-          {/* Formularul de adăugare a unei cărți noi (cu chenar .panel) */}
+          {/* Formularul refolosibil de adăugare a unei cărți noi (primește genuri și onSubmit) */}
           <div className="formWrap">
-            <CarteForm onAdd={handleAdd} />
+            <CarteForm genuri={genuri} onSubmit={handleAdd} />
           </div>
 
           {/* Panoul principal cu filtre și rafturile 3D */}
@@ -1049,19 +1054,19 @@ export default function CartiPage() { // Componenta paginii principale afișată
             )}
             {error && (
               <p className="error" data-testid="error">
-                Nu am putut încărca datele: {error}. Rulează <code>npm run api</code>.
+                Nu am putut încărca datele: {error}. Pornește backendul din folderul <code>backend/</code>.
               </p>
             )}
 
-            {/* Rafturile grupate pe gen sau stele */}
+            {/* Rafturile grupate pe gen_nume sau stele */}
             {!loading && !error && (
               <div className="sala-rafturi-viewport">
                 <div className={`portal-flash-wave ${tranzitieRaft !== "idle" ? "active" : ""}`} aria-hidden="true"></div>
                 <div className={`grupuri-genuri wing-transition-${tranzitieRaft}`}>
                   {categoriiUnice.map((categorie) => {
-                    const cartiDinCategorie = cartiAfisate.filter((c) =>
-                      grupare === "gen" ? c.gen === categorie : c.rating === categorie
-                    );
+                    const cartiDinCategorie = cartiAfisate.filter((c) => // Filtrează cărțile din categoria curentă
+                      grupare === "gen" ? (c.gen_nume || "Fără gen") === categorie : c.rating === categorie
+                    ); // Închide filter
                     return (
                       <div key={categorie} className="gen-sectiune">
                         <div className="raft-eticheta-wrapper">
@@ -1429,7 +1434,7 @@ export default function CartiPage() { // Componenta paginii principale afișată
                   <span className="jurnal-eyebrow">⚜ FIȘĂ DE ARHIVĂ & PROGRES ⚜</span>
                   <h2 className="jurnal-book-title">{carteJurnal.titluAutor}</h2>
                   <div className="jurnal-badges-row">
-                    <span className="jurnal-tag">📚 Colecția: {carteJurnal.gen || "Literatură"}</span>
+                    <span className="jurnal-tag">📚 Colecția: {carteJurnal.gen_nume || "Fără gen"}</span>
                     <span className="jurnal-tag">📖 Format: {carteJurnal.format || "Broșată"}</span>
                   </div>
                   <div className="jurnal-divider">
@@ -1583,7 +1588,7 @@ export default function CartiPage() { // Componenta paginii principale afișată
             <h2 className="oracle-title">Manuscrisul Ales Pentru Tine</h2>
             <div className="oracle-book-showcase">
               <span className="oracle-book-genre">
-                {carteOracol.gen || "Literatură"} • {carteOracol.format || "Broșată"}
+                {carteOracol.gen_nume || "Fără gen"} • {carteOracol.format || "Broșată"}
               </span>
               <h3 className="oracle-book-name">{carteOracol.titluAutor}</h3>
               <div className="oracle-stars">{"★".repeat(Number(carteOracol.rating) || 5)}</div>

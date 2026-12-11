@@ -308,3 +308,21 @@
 :global(.eq-bar.b2) { animation-delay: 0.2s; height: 13px; }
 :global(.eq-bar.b3) { animation-delay: 0.4s; height: 8px; }
 @keyframes eqBounce { 0% { transform: scaleY(0.4); } 100% { transform: scaleY(1.1); } }
+/* Etapa 10: butoanele de acțiune din pagina de detaliu */
+.actions {
+  display: flex; /* Așază Editează și Șterge pe același rând */
+  gap: 10px; /* Spațiu între butoane */
+  margin-top: 20px; /* Spațiu față de lista de câmpuri */
+}
+
+.cancel {
+  margin-top: 10px; /* Spațiu sub formular */
+  width: 100%; /* Lățime completă */
+  padding: 10px 14px; /* Spațiu interior */
+  border: 1px solid var(--border-warm); /* Contur din temă */
+  border-radius: 8px; /* Colțuri rotunjite */
+  background: transparent; /* Fundal transparent */
+  color: var(--text-main); /* Culoare text din temă */
+  font: inherit; /* Moștenește fontul */
+  cursor: pointer; /* Cursor de click */
+}

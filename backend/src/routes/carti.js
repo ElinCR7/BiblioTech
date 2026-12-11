@@ -1,128 +1,99 @@
-import { Router } from "express";
-import { parseId, valideazaCarte } from "../validation.js";
+import { Router } from "express"; // Importă Router din Express
+import { pool } from "../db.js"; // Importă pool-ul MariaDB
+import { parseId, valideazaCarte } from "../validation.js"; // Importă funcțiile de validare
 
-const router = Router();
+const router = Router(); // Creează routerul pentru /carti
+const DEMO_USER_ID = 1; // Utilizatorul demo din schema.sql (va fi înlocuit cu JWT în Etapa 11)
 
-let carti = [
-  { id: 2, titluAutor: "Mentalitatea CR7 - Elin Dogaru", citita: true, format: "Cartonată", gen: "Sport", rating: 5 },
-  { id: 3, titluAutor: "CR7 - Elin Dogaru", citita: true, format: "Digitală", gen: "Sport", rating: 5 },
-  { id: 4, titluAutor: "Secrete CR7 - Elin Dogaru", citita: true, format: "Broșată", gen: "Sport", rating: 4 },
-  { id: 5, titluAutor: "Magia CR7 - Elin Dogaru", citita: false, format: "Cartonată", gen: "Sport", rating: 4 },
-  { id: 6, titluAutor: "Stil CR7 - Elin Dogaru", citita: true, format: "Broșată", gen: "Sport", rating: 4 },
-  { id: 7, titluAutor: "Gol de aur - Elin Dogaru", citita: true, format: "Cartonată", gen: "Sport", rating: 3 },
-  { id: 8, titluAutor: "Tactică - Elin Dogaru", citita: false, format: "Broșată", gen: "Sport", rating: 3 },
-  { id: 9, titluAutor: "Gloria - Elin Dogaru", citita: true, format: "Digitală", gen: "Sport", rating: 3 },
-  { id: 10, titluAutor: "Fotbal - Elin Dogaru", citita: true, format: "Digitală", gen: "Sport", rating: 2 },
-  { id: 11, titluAutor: "Meciul - Elin Dogaru", citita: false, format: "Cartonată", gen: "Sport", rating: 2 },
-  { id: 12, titluAutor: "Noapte - Elin Dogaru", citita: false, format: "Broșată", gen: "Sport", rating: 2 },
-  { id: 13, titluAutor: "Golgheter - Elin Dogaru", citita: true, format: "Broșată", gen: "Sport", rating: 1 },
-  { id: 14, titluAutor: "Campion - Elin Dogaru", citita: false, format: "Digitală", gen: "Sport", rating: 1 },
-  { id: 16, titluAutor: "Răscumpărată - Melissa Tiroiu", citita: false, format: "Broșată", gen: "Romantism", rating: 5 },
-  { id: 17, titluAutor: "Heart Bones - Melissa Tiroiu", citita: false, format: "Digitală", gen: "Romantism", rating: 5 },
-  { id: 18, titluAutor: "Iubire eternă - Melissa Tiroiu", citita: true, format: "Cartonată", gen: "Romantism", rating: 5 },
-  { id: 19, titluAutor: "Elevul Dima - Melissa Tiroiu", citita: true, format: "Broșată", gen: "Romantism", rating: 4 },
-  { id: 20, titluAutor: "Invitație la vals - Melissa Tiroiu", citita: false, format: "Digitală", gen: "Romantism", rating: 4 },
-  { id: 21, titluAutor: "Pași în doi - Melissa Tiroiu", citita: true, format: "Cartonată", gen: "Romantism", rating: 4 },
-  { id: 22, titluAutor: "Profesorul - Melissa Tiroiu", citita: false, format: "Broșată", gen: "Romantism", rating: 3 },
-  { id: 23, titluAutor: "Dragoste în timp - Melissa Tiroiu", citita: true, format: "Digitală", gen: "Romantism", rating: 3 },
-  { id: 24, titluAutor: "Vara trecută - Melissa Tiroiu", citita: false, format: "Broșată", gen: "Romantism", rating: 3 },
-  { id: 25, titluAutor: "Jurnalul - Melissa Tiroiu", citita: false, format: "Broșată", gen: "Romantism", rating: 2 },
-  { id: 26, titluAutor: "Sub aceeași stea - Melissa Tiroiu", citita: true, format: "Digitală", gen: "Romantism", rating: 2 },
-  { id: 27, titluAutor: "Promisiunea - Melissa Tiroiu", citita: false, format: "Cartonată", gen: "Romantism", rating: 2 },
-  { id: 28, titluAutor: "Me Before You - Melissa Tiroiu", citita: false, format: "Broșată", gen: "Romantism", rating: 1 },
-  { id: 31, titluAutor: "Mândrie și prejudecată - Melissa", citita: false, format: "Cartonată", gen: "Clasice", rating: 5 },
-  { id: 32, titluAutor: "Enigma Otiliei - Melissa", citita: false, format: "Broșată", gen: "Clasice", rating: 5 },
-  { id: 33, titluAutor: "Micul Prinț - Exupéry", citita: false, format: "Cartonată", gen: "Clasice", rating: 5 },
-  { id: 34, titluAutor: "Moara cu noroc - Melissa", citita: true, format: "Cartonată", gen: "Clasice", rating: 4 },
-  { id: 35, titluAutor: "Ultima noapte - Petrescu", citita: false, format: "Broșată", gen: "Clasice", rating: 4 },
-  { id: 36, titluAutor: "Ion - Rebreanu", citita: true, format: "Digitală", gen: "Clasice", rating: 4 },
-  { id: 38, titluAutor: "Rusoaica - Mihăescu", citita: true, format: "Digitală", gen: "Clasice", rating: 3 },
-  { id: 39, titluAutor: "Părintele Goriot - Balzac", citita: false, format: "Cartonată", gen: "Clasice", rating: 3 },
-  { id: 40, titluAutor: "Pădurea spânzuraților - Rebreanu", citita: false, format: "Cartonată", gen: "Clasice", rating: 2 },
-  { id: 41, titluAutor: "The Great Gatsby - Fitzgerald", citita: false, format: "Broșată", gen: "Clasice", rating: 2 },
-  { id: 42, titluAutor: "Ghepardinul - Lampedusa", citita: true, format: "Digitală", gen: "Clasice", rating: 2 },
-  { id: 43, titluAutor: "Crimă și pedeapsă - Dostoievski", citita: false, format: "Broșată", gen: "Clasice", rating: 1 },
-  { id: 44, titluAutor: "Oameni de piatră - Rebreanu", citita: false, format: "Broșată", gen: "Clasice", rating: 1 },
-  { id: 46, titluAutor: "Alchimistul - Coelho", citita: false, format: "Broșată", gen: "Ficțiune", rating: 5 },
-  { id: 47, titluAutor: "Fizica tristeții - Gospodinov", citita: false, format: "Cartonată", gen: "Ficțiune", rating: 5 },
-  { id: 48, titluAutor: "Hobbitul - Tolkien", citita: true, format: "Cartonată", gen: "Ficțiune", rating: 5 },
-  { id: 49, titluAutor: "1984 - George Orwell", citita: false, format: "Broșată", gen: "Ficțiune", rating: 4 },
-  { id: 50, titluAutor: "Ferma animalelor - Orwell", citita: true, format: "Broșată", gen: "Ficțiune", rating: 4 },
-  { id: 51, titluAutor: "De veghe în lan - Salinger", citita: false, format: "Cartonată", gen: "Ficțiune", rating: 4 },
-  { id: 52, titluAutor: "Harry Potter 1 - Rowling", citita: true, format: "Cartonată", gen: "Ficțiune", rating: 3 },
-  { id: 53, titluAutor: "Urzeala tronurilor - Martin", citita: true, format: "Cartonată", gen: "Ficțiune", rating: 3 },
-  { id: 54, titluAutor: "Fundația - Isaac Asimov", citita: false, format: "Digitală", gen: "Ficțiune", rating: 3 },
-  { id: 55, titluAutor: "Iluzii - Richard Bach", citita: false, format: "Broșată", gen: "Ficțiune", rating: 2 },
-  { id: 56, titluAutor: "Eseu despre orbire - Saramago", citita: false, format: "Broșată", gen: "Ficțiune", rating: 2 },
-  { id: 57, titluAutor: "Dune - Frank Herbert", citita: true, format: "Cartonată", gen: "Ficțiune", rating: 2 },
-  { id: 58, titluAutor: "Lumea Nouă - Huxley", citita: false, format: "Broșată", gen: "Ficțiune", rating: 1 },
-  { id: 61, titluAutor: "Atomic Habits - Clear", citita: true, format: "Digitală", gen: "Dezvoltare", rating: 5 },
-  { id: 62, titluAutor: "Puterea obișnuinței - Duhigg", citita: false, format: "Digitală", gen: "Dezvoltare", rating: 5 },
-  { id: 63, titluAutor: "Inteligența emoțională - Goleman", citita: true, format: "Cartonată", gen: "Dezvoltare", rating: 5 },
-  { id: 64, titluAutor: "Gândire rapidă - Kahneman", citita: false, format: "Cartonată", gen: "Dezvoltare", rating: 4 },
-  { id: 65, titluAutor: "Arta subtilă - Manson", citita: true, format: "Broșată", gen: "Dezvoltare", rating: 4 },
-  { id: 66, titluAutor: "Puterea prezentului - Tolle", citita: false, format: "Digitală", gen: "Dezvoltare", rating: 4 },
-  { id: 67, titluAutor: "Psihologia maselor - Freud", citita: true, format: "Broșată", gen: "Dezvoltare", rating: 3 },
-  { id: 68, titluAutor: "Managementul timpului - Tracy", citita: false, format: "Cartonată", gen: "Dezvoltare", rating: 3 },
-  { id: 69, titluAutor: "Arta comunicării - Carnegie", citita: true, format: "Digitală", gen: "Dezvoltare", rating: 3 },
-  { id: 70, titluAutor: "Cursa de șobolani - Kiyosaki", citita: true, format: "Digitală", gen: "Dezvoltare", rating: 2 },
-  { id: 71, titluAutor: "Tată sărac - Kiyosaki", citita: false, format: "Broșată", gen: "Dezvoltare", rating: 2 },
-  { id: 72, titluAutor: "Ghidul investitorului - Kiyosaki", citita: true, format: "Cartonată", gen: "Dezvoltare", rating: 2 },
-  { id: 73, titluAutor: "Fii lider - Maxwell", citita: false, format: "Cartonată", gen: "Dezvoltare", rating: 1 },
-];
+const SELECT_CARTE = `
+  SELECT c.id, c.titluAutor, c.citita, c.format, c.rating, c.gen_id,
+         g.nume AS gen_nume, c.created_at
+  FROM carti c
+  LEFT JOIN genuri g ON g.id = c.gen_id
+`; // Interogare comună cu LEFT JOIN ca să aducă numele genului (sau NULL dacă nu are gen)
 
-let nextId = 74;
+function mapCarte(row) { // Transformă un rând din MariaDB într-un obiect JSON curat
+  return { ...row, citita: Boolean(row.citita) }; // MariaDB întoarce 0/1 pentru BOOLEAN; convertim la true/false
+} // Închide mapCarte
 
-function gasesteIndex(req, res) {
-  const id = parseId(req.params.id);
-  if (!id) {
-    res.status(400).json({ error: "Id invalid" });
-    return -1;
-  }
-  const index = carti.findIndex((c) => c.id === id);
-  if (index === -1) {
-    res.status(404).json({ error: "Cartea nu există" });
-    return -1;
-  }
-  return index;
-}
+async function getCarte(id, userId) { // Caută o singură carte după id și user_id
+  const [rows] = await pool.query( // Interogare parametrizată (fără SQL injection)
+    `${SELECT_CARTE} WHERE c.id = ? AND c.user_id = ?`, // Condiție pe id și utilizator
+    [id, userId] // Valorile transmise separat driverului
+  ); // Așteaptă rezultatul
+  return rows.length ? mapCarte(rows[0]) : null; // Returnează cartea sau null dacă nu există
+} // Închide getCarte
 
-router.get("/", (req, res) => {
-  res.json(carti);
-});
+async function loadCarte(req, res) { // Helper comun pentru GET/:id, PATCH/:id și DELETE/:id
+  const id = parseId(req.params.id); // Validează că :id este întreg pozitiv
+  if (!id) { // Dacă :id nu e valid (ex: /carti/abc)
+    res.status(400).json({ error: "Id invalid" }); // Răspunde cu 400 Bad Request
+    return null; // Oprește execuția
+  } // Închide if
+  const carte = await getCarte(id, DEMO_USER_ID); // Caută cartea în baza de date
+  if (!carte) { // Dacă nu există în baza de date
+    res.status(404).json({ error: "Cartea nu există" }); // Răspunde cu 404 Not Found
+    return null; // Oprește execuția
+  } // Închide if
+  return carte; // Returnează cartea găsită
+} // Închide loadCarte
 
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(carti[index]);
-});
+router.get("/", async (req, res) => { // GET /carti — listează toate cărțile utilizatorului
+  const [rows] = await pool.query( // Ordonează: necitite primele, apoi cele mai noi
+    `${SELECT_CARTE} WHERE c.user_id = ? ORDER BY c.citita ASC, c.created_at DESC, c.id DESC`,
+    [DEMO_USER_ID] // Parametru pentru user_id
+  ); // Așteaptă rezultatul
+  res.json(rows.map(mapCarte)); // Convertește citita la boolean și trimite JSON
+}); // Închide GET /carti
 
-router.post("/", (req, res) => {
-  const { erori, date } = valideazaCarte(req.body ?? {});
-  if (erori.length > 0) {
-    return res.status(400).json({ error: erori.join("; ") });
-  }
-  const carte = { id: nextId++, ...date };
-  carti.push(carte);
-  res.status(201).json(carte);
-});
+router.get("/:id", async (req, res) => { // GET /carti/:id — detaliile unei singure cărți
+  const carte = await loadCarte(req, res); // Încarcă și verifică existența
+  if (carte) res.json(carte); // Trimite cartea ca JSON
+}); // Închide GET /carti/:id
 
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  const { erori, date } = valideazaCarte(req.body ?? {}, { partial: true });
-  if (erori.length > 0) {
-    return res.status(400).json({ error: erori.join("; ") });
-  }
-  carti[index] = { ...carti[index], ...date };
-  res.json(carti[index]);
-});
+router.post("/", async (req, res) => { // POST /carti — adaugă o carte nouă
+  const { erori, date } = valideazaCarte(req.body ?? {}); // Validează corpul cererii
+  if (erori.length > 0) { // Dacă există erori de validare
+    return res.status(400).json({ error: erori.join("; ") }); // Răspunde cu 400
+  } // Închide if
+  const [result] = await pool.query( // Inserează cartea cu interogare parametrizată
+    `INSERT INTO carti (user_id, gen_id, titluAutor, citita, format, rating)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [DEMO_USER_ID, date.gen_id, date.titluAutor, date.citita, date.format, date.rating]
+  ); // Așteaptă inserarea
+  res.status(201).json(await getCarte(result.insertId, DEMO_USER_ID)); // Returnează 201 cu cartea completă (inclusiv gen_nume)
+}); // Închide POST /carti
 
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  carti.splice(index, 1);
-  res.status(204).end();
-});
+router.patch("/:id", async (req, res) => { // PATCH /carti/:id — actualizează parțial o carte
+  const carte = await loadCarte(req, res); // Verifică existența cărții
+  if (!carte) return; // Oprește dacă e 400/404
 
-export default router;
+  const { erori, date } = valideazaCarte(req.body ?? {}, { partial: true }); // Validare parțială
+  if (erori.length > 0) { // Dacă există erori
+    return res.status(400).json({ error: erori.join("; ") }); // Răspunde cu 400
+  } // Închide if
+  const coloane = Object.keys(date); // Ia doar câmpurile trimise și validate
+  if (coloane.length === 0) { // Dacă nu a fost trimis nimic valid
+    return res.status(400).json({ error: "Nimic de actualizat" }); // Răspunde cu 400
+  } // Închide if
+
+  const set = coloane.map((col) => `${col} = ?`).join(", "); // Construiește clauza SET doar din nume de coloane validate
+  await pool.query( // Execută UPDATE parametrizat
+    `UPDATE carti SET ${set} WHERE id = ? AND user_id = ?`,
+    [...coloane.map((col) => date[col]), carte.id, DEMO_USER_ID]
+  ); // Așteaptă actualizarea
+  res.json(await getCarte(carte.id, DEMO_USER_ID)); // Returnează cartea actualizată
+}); // Închide PATCH /carti/:id
+
+router.delete("/:id", async (req, res) => { // DELETE /carti/:id — șterge o carte
+  const carte = await loadCarte(req, res); // Verifică existența cărții
+  if (!carte) return; // Oprește dacă e 400/404
+
+  await pool.query("DELETE FROM carti WHERE id = ? AND user_id = ?", [ // Șterge din MariaDB
+    carte.id, // ID-ul cărții
+    DEMO_USER_ID, // ID-ul utilizatorului
+  ]); // Așteaptă ștergerea
+  res.status(204).end(); // Răspunde cu 204 No Content
+}); // Închide DELETE /carti/:id
+
+export default router; // Exportă routerul

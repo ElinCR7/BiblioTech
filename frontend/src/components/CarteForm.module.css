@@ -85,3 +85,19 @@
     grid-column: span 1; /* Reset span */
   } /* Închide .fieldWide */
 } /* Închide media query */
+
+/* Etapa 10: bifa de status în modul de editare */
+.checkbox {
+  display: inline-flex; /* Aliniază checkbox-ul lângă text */
+  align-items: center; /* Centrare verticală */
+  gap: 8px; /* Spațiu între bifă și etichetă */
+  color: var(--text-main); /* Culoarea textului din temă */
+  font-size: 0.9rem; /* Mărime lizibilă */
+  cursor: pointer; /* Cursor de selecție */
+}
+
+.checkbox input {
+  width: 18px; /* Dimensiune confortabilă */
+  height: 18px; /* Dimensiune confortabilă */
+  accent-color: var(--roz-carte); /* Culoarea bifei din temă */
+}

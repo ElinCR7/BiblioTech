@@ -73,7 +73,7 @@ export default function CarteCard({
             <label className={styles.checkboxLabel}>
               <input
                 type="checkbox"
-                checked={carte.citita}
+                checked={Boolean(carte.citita)}
                 onChange={() => onToggle(carte.id)}
                 aria-label={`Marchează ${carte.titluAutor}`}
                 data-testid="item-toggle"
@@ -97,9 +97,14 @@ export default function CarteCard({
         <div className={styles.frontCover}>
           {/* Exteriorul copertei */}
           <div className={styles.coverOutside}>
-            <span className={`badge badge-${formatClasa}`}>
-              {carte.format || "Broșată"}
-            </span>
+            <div>
+              <span className={`badge badge-${formatClasa}`}>
+                {carte.format || "Broșată"}
+              </span>
+              {carte.gen_nume && (
+                <span className={styles.categorie}>{carte.gen_nume}</span>
+              )}
+            </div>
             <h3 style={{ fontSize: "1rem", margin: "8px 0 4px", color: "#fffbeb" }}>
               {titlu}
             </h3>
@@ -123,7 +128,7 @@ export default function CarteCard({
                 Colecția
               </span>
               <strong style={{ fontSize: "0.85rem", color: "var(--turcuaz)" }}>
-                {carte.gen || "Literatură"}
+                {carte.gen_nume || "Fără gen"}
               </strong>
             </div>
 
