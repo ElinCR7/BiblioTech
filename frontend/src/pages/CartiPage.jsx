@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react"; // Importă hook-urile React pentru efecte, referințe și state
+import { useNavigate } from "react-router-dom"; // Importă navigarea programatică pentru ieșirea din cont
+import { useAuth } from "../auth/AuthContext.jsx"; // Importă utilizatorul curent și funcția logout
 import CarteList from "../components/CarteList.jsx"; // Importă componenta raftului 3D de cărți
 import CarteForm from "../components/CarteForm.jsx"; // Importă formularul de adăugare a unei cărți
 import { fetchCarti, fetchGenuri, createCarte, deleteCarte, updateCarte } from "../api.js"; // Importă funcțiile care comunică cu API-ul (inclusiv GET /genuri)
@@ -158,6 +160,8 @@ const PAGINI_REZUMAT_CR7 = [ // Cele 3 deschideri (6 pagini) pentru ediția spec
 ]; // Închide PAGINI_REZUMAT_CR7
 
 export default function CartiPage() { // Componenta paginii principale afișată pe ruta "/"
+  const { user, logout } = useAuth(); // Citește utilizatorul autentificat și funcția de ieșire din cont
+  const navigate = useNavigate(); // Permite redirecționarea la /login după ieșire
   const [carti, setCarti] = useState([]); // Lista cărților încărcate de la server
   const [genuri, setGenuri] = useState([]); // Lista genurilor încărcată din MariaDB (Etapa 10)
   const [loading, setLoading] = useState(true); // Indică dacă cererea inițială GET este în curs
@@ -907,6 +911,25 @@ export default function CartiPage() { // Componenta paginii principale afișată
                   <option value="gotic">🍷 Castelul Gotic</option>
                 </select>
               </div>
+              {/* Etapa 11: utilizatorul autentificat și buton discret de ieșire */}
+              {user && (
+                <>
+                  <span className="ambient-toggle-btn" title={`Conectat ca ${user.email}`}>
+                    👤 {user.nume}
+                  </span>
+                  <button
+                    type="button"
+                    className="ambient-toggle-btn"
+                    onClick={() => {
+                      logout();
+                      navigate("/login");
+                    }}
+                    title="Ieșire din cont"
+                  >
+                    Ieșire
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </nav>

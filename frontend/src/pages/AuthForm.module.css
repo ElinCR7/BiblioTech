@@ -1,0 +1,59 @@
+/* Stiluri discrete pentru paginile de autentificare (LoginPage și RegisterPage) */
+.wrap {
+  max-width: 440px; /* Lățime confortabilă pentru formular */
+  margin: 24px auto; /* Centrat pe pagină */
+}
+
+.wrap h2 {
+  margin-bottom: 16px; /* Spațiu sub titlu */
+  color: var(--auriu); /* Accent auriu din tema BiblioTech */
+  text-align: center; /* Titlu centrat */
+}
+
+.form {
+  display: flex; /* Câmpuri aliniate vertical */
+  flex-direction: column;
+  gap: 14px; /* Spațiu uniform între câmpuri */
+}
+
+.form label {
+  display: flex; /* Eticheta deasupra input-ului */
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-main);
+}
+
+.form input {
+  padding: 10px 12px; /* Spațiu interior confortabil */
+  border: 1px solid var(--border-warm); /* Bordură discretă a temei */
+  border-radius: 8px; /* Colțuri rotunjite */
+  font: inherit;
+  font-weight: 400;
+  background: var(--bg-navbar); /* Fundal integrat în tema activă */
+  color: var(--text-main);
+}
+
+.form input:focus {
+  outline: none;
+  border-color: var(--roz-inchis); /* Evidențiere discretă la focus */
+  box-shadow: 0 0 0 2px rgba(244, 114, 182, 0.25);
+}
+
+.alt {
+  margin-top: 16px; /* Spațiu față de butonul de trimitere */
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.demo {
+  margin-top: 12px; /* Info discret despre conturile demo */
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-warm);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: center;
+}

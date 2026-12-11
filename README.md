@@ -35,7 +35,8 @@ Open `index.html` in a browser. No build step, no server.
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
 - [x] Stage 10: MariaDB and full CRUD
-- [ ] Stage 11: authentication with JWT
+- [x] Stage 11: authentication with JWT
+- [ ] Stage 12: Docker Compose
 
 
 
@@ -233,3 +234,21 @@ docker compose up -d
 | S10-R7 | `compose up` starts the DB, `down -v` resets it | [docker-compose.yml](https://github.com/ElinCR7/BiblioTech/blob/main/docker-compose.yml) | run both |
 | S10-R8 | README Stage 10 section + AI log | [README.md](https://github.com/ElinCR7/BiblioTech/blob/main/README.md), [ai-log/etapa-10.md](https://github.com/ElinCR7/BiblioTech/blob/main/ai-log/etapa-10.md) | read |
 | S10-R9 | commit "Stage 10" pushed | [Commit GitHub](https://github.com/ElinCR7/BiblioTech/commit/75a37ffca2bc259319cc8d8b61fc4658657eb0c9) | commit history |
+
+## Stage 11: authentication
+
+Register and login with hashed passwords (`bcryptjs`, cost 10) and JWT (`jsonwebtoken`). Every book belongs to a user (`user_id`), and the user id always comes from the verified token (`req.user.id`), never from the request body or query parameters. Demo accounts: `cristiano@bibliotech.ro` (`CristianoRonaldo`, 39 books) and `elin@bibliotech.ro` (`DogaruElin`, 26 books), password `parola123`.
+
+### Tabelul de verificare al Etapei 11
+
+| ID | Requirement | Where (permalink) | How to check |
+|---|---|---|---|
+| S11-R1 | register creates an account; password stored only as a bcrypt hash | [routes/auth.js#L28-L55](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/auth.js#L28-L55) | `SELECT parola_hash FROM users` |
+| S11-R2 | wrong login returns 401 with a message that does not say what was wrong | [routes/auth.js#L58-L75](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/auth.js#L58-L75) | wrong password, unknown email |
+| S11-R3 | protected route returns 401 without token | [app.js#L20](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/app.js#L20), [middleware/auth.js#L4-L20](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/middleware/auth.js#L4-L20) | `curl` without header |
+| S11-R4 | two users see different lists | [routes/carti.js#L43-L49](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/carti.js#L43-L49) (`req.user.id`) | log in as CristianoRonaldo, then DogaruElin |
+| S11-R5 | another user's item gives 404 on read, update and delete | [routes/carti.js#L29-L41](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/carti.js#L29-L41) (`loadCarte`) | `curl` with CristianoRonaldo's token on DogaruElin's id |
+| S11-R6 | `user_id` comes only from `req.user.id` | [routes/carti.js#L1-L101](https://github.com/ElinCR7/BiblioTech/blob/main/backend/src/routes/carti.js#L1-L101) | search for `DEMO_USER_ID`, `req.body.user_id` |
+| S11-R7 | refresh keeps the session, logout closes it | [AuthContext.jsx#L11-L25](https://github.com/ElinCR7/BiblioTech/blob/main/frontend/src/auth/AuthContext.jsx#L11-L25) | refresh, then `Ieșire` |
+| S11-R8 | README Stage 11 section + AI log | [README.md](https://github.com/ElinCR7/BiblioTech/blob/main/README.md), [ai-log/etapa-11.md](https://github.com/ElinCR7/BiblioTech/blob/main/ai-log/etapa-11.md) | read |
+| S11-R9 | commit "Stage 11" pushed | *(va fi completat după push)* | commit history |
